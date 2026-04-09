@@ -6,12 +6,16 @@
 
 `S2E` is a robot learning framework for building visual navigation models — pretrain on web videos with imitation learning, then finetune with reinforcement learning in `URBAN-SIM`. We provide a 3DGS-based navigation benchmark, a pretraining pipeline, an RL finetuning pipeline, and a model zoo with unified inference interfaces.
 
-<video src="_assets/montage.mp4" autoplay loop muted playsinline width="100%"></video>
+<p align="center">
+  <img src="_assets/montage.gif" alt="S2E Teaser" width="800">
+</p>
 
 ## 🎮 NavBench-GS: 3D-GS Benchmark for Visual Navigation
 
 
-<video src="_assets/gs_compressed.mp4" autoplay loop muted playsinline width="80%"></video>
+<p align="center">
+  <img src="_assets/gs.gif" alt="NavBench-GS" width="700">
+</p>
 
 ### Hardware Recommendations
 
