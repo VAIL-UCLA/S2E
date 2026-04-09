@@ -24,7 +24,7 @@ To ensure the best experience with **URBAN-SIM**, please review the following ha
 - **Recommended Hardware**:  
   - **OS**: Ubuntu 22.04; 24.04.
   - **GPU**: Nvidia GPU with at least **16GB RAM** and **12GB VRAM**.
-    - Tested GPUs: **Nvidia RTX-4080, RTX-4090, L40S**.   
+    - Tested GPUs: **Nvidia RTX-4080, RTX-5080, RTX-5090, L40S**.   
   - **Storage**: Minimum of **50GB free space**.  
 
 ### Installation
@@ -67,7 +67,7 @@ pip install -e . --no-build-isolation -v
 
 #### 4. Download 3D-GS scenarios from [UCLA-VAIL/NavBenchGS](https://huggingface.co/datasets/UCLA-VAIL/NavBenchGS)
 
-#### 5. Simulation with Isaac-Sim and Isaac-Lab (Plese stay tuned!)
+#### 5. Simulation with Isaac-Sim and Isaac-Lab (Please stay tuned!)
 
 
 ## 📚 Pretraining with IL on Web Videos
