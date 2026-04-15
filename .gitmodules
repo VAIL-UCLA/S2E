@@ -1,0 +1,9 @@
+[submodule "third_party/isaaclab-extension"]
+	path = third_party/isaaclab-extension
+	url = https://github.com/VAIL-UCLA/isaaclab-extension.git
+[submodule "third_party/gsplat"]
+	path = third_party/gsplat
+	url = https://github.com/nerfstudio-project/gsplat.git
+[submodule "third_party/vid2sim-rasterizer-gsplat"]
+	path = third_party/vid2sim-rasterizer-gsplat
+	url = https://github.com/DhlinV/vid2sim-rasterizer-gsplat.git
