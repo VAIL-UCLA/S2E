@@ -30,9 +30,11 @@ To ensure the best experience with **URBAN-SIM**, please review the following ha
 ### Installation
 #### 1. Install IsaacSim 5
 ```bash
-# Clone the repository
-git clone -b main --depth 1 hhttps://github.com/VAIL-UCLA/S2E.git ~/S2E
-cd S2E
+# Clone the repository (includes third_party submodules)
+git clone -b main --recurse-submodules https://github.com/VAIL-UCLA/S2E.git ~/S2E
+cd ~/S2E
+# If you already cloned without --recurse-submodules:
+# git submodule update --init --recursive
 
 # Install Isaacsim 5.x from github repo: https://github.com/isaac-sim/IsaacSim
 suppose that you install it in:
@@ -50,22 +52,44 @@ export ISAACSIM_PYTHON_EXE="${ISAACSIM_PATH}/python.sh"
 ${ISAACSIM_PATH}/isaac-sim.sh
 ```
 
-#### 2. Install IsaacLab with extended features to support 3D-GS camera from
+#### 2. Install IsaacLab with extended features to support 3D-GS camera
 ```bash
-git clone https://github.com/VAIL-UCLA/isaaclab-extension.git
+# Bundled at third_party/isaaclab-extension
+cd third_party/isaaclab-extension
 # install the isaaclab following the doc
 ```
 
-#### 3. Install gsplat to support 3D-GS rendering from
+#### 3. Install gsplat to support 3D-GS rendering
 ```bash
-git clone https://github.com/nerfstudio-project/gsplat.git
+# Bundled at third_party/gsplat
 pip install ninja numpy jaxtyping rich
-cd gsplat
+cd third_party/gsplat
 pip install -e . --no-build-isolation -v
-# for Vid2Sim rasterizer, use: https://github.com/DhlinV/vid2sim-rasterizer-gsplat.git instead of official gsplat
+# For the Vid2Sim rasterizer, use third_party/vid2sim-rasterizer-gsplat instead
 ```
 
 #### 4. Download 3D-GS scenarios from [UCLA-VAIL/NavBenchGS](https://huggingface.co/datasets/UCLA-VAIL/NavBenchGS)
+```bash
+pip install -e NavbenchGS
+python NavbenchGS/scripts/download_scenarios.py --output-dir data/NavBenchGS
+```
+
+After download, `data/NavBenchGS/` is laid out as:
+```
+data/NavBenchGS/
+├── vid2sim_raw/                              # Raw per-scene captures
+│   ├── 0000/, 0001/, 0003/, ..., 0044/       # 4-digit scene IDs (non-contiguous)
+│   ├── old-ped/                              # Legacy pedestrian captures
+│   ├── invalid_list.txt                      # Scene IDs to skip
+│   └── upload.sh
+├── vid2sim_torch/                            # PyTorch-formatted per-scene data
+│   └── 0000/, 0001/, 0003/, ...              # same scene IDs as vid2sim_raw
+├── vid2sim_starting_ending_position.json     # Start/goal positions per scene
+├── gs.gif                                    # Preview animation
+└── README.md
+```
+
+Note: the dataset is gated — accept the terms on HuggingFace and log in (`huggingface-cli login` or pass `--token`) before downloading.
 
 #### 5. Simulation with Isaac-Sim and Isaac-Lab (Please stay tuned!)
 
