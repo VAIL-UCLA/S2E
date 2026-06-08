@@ -91,21 +91,63 @@ data/NavBenchGS/
 
 Note: the dataset is gated — accept the terms on HuggingFace and log in (`huggingface-cli login` or pass `--token`) before downloading.
 
-#### 5. Simulation with Isaac-Sim and Isaac-Lab (Please stay tuned!)
+#### 5. Debug the robots (empty scene)
+Unified waypoint-to-action debug for both robots — pure-pursuit drives COCO (Ackermann) or Go2 (JIT locomotion policy):
+```bash
+# COCO — Ackermann car on a circle
+${ISAACSIM_PYTHON_EXE} NavbenchGS/scripts/run_waypoint_to_action.py --enable_cameras \
+    --robot coco --trajectory circle --num_steps 3000
 
+# Go2 — JIT policy; defaults to robots/go2/unitree_go2_actor.pt
+${ISAACSIM_PYTHON_EXE} NavbenchGS/scripts/run_waypoint_to_action.py --enable_cameras \
+    --robot unitree_go2 --trajectory circle --forward_speed 0.6
+```
+Robot articulation configs and action terms live in `NavbenchGS/navbench_gs/robots/` (`coco.py`, `unitree_go2.py`). USDs + Go2 policy ship under `robots/`.
+
+#### 6. Simulation with Isaac-Sim and Isaac-Lab (Please stay tuned!)
+
+
+## 🧠 Model Zoo: Run the Pretrained Model
+
+The web-pretrained S2E navigation model is released in the **[UCLA-VAIL/Navigation-Model-Zoo-Public](https://huggingface.co/UCLA-VAIL/Navigation-Model-Zoo-Public)** model zoo — exported to ONNX behind a unified inference interface (shared with GNM, ViNT, NoMaD, CityWalker, MBRA, and MIMIC).
+
+> ⚠️ **Pretrained (BC) weights only.** The released checkpoint is the **behavior-cloning, web-pretrained** model (the IL pretraining output), **not** the RL-finetuned policy from the paper. Use it as a navigation prior / BC baseline; RL-finetuned weights will be released separately.
+
+**1. Download the pretrained model**
+```bash
+pip install -U "huggingface_hub[cli]"
+hf download UCLA-VAIL/Navigation-Model-Zoo-Public --include "S2E/*" --local-dir ./nav_model_zoo
+```
+
+**2. Run inference** — requires `onnxruntime-gpu` (or `onnxruntime`), `numpy`, `torch`, `opencv-python`, `pyyaml`:
+```python
+import numpy as np
+from S2E.inference import S2ENavigator        # run from ./nav_model_zoo
+
+nav = S2ENavigator(device="cuda")             # device="cpu" if no GPU
+# obs: the robot's last 11 RGB frames, (1, 11, 3, H, W) float32 in [0, 1]
+obs = np.random.rand(1, 11, 3, 256, 256).astype(np.float32)
+
+# point-goal in the standard frame (x = forward, y = left, meters)
+traj, scores = nav.inference_trajectory(obs, goal_xy=np.array([5.0, 0.0]))  # (1, 1, 10, 2) m
+vw, best     = nav.inference_vw(obs,        goal_xy=np.array([5.0, 0.0]))   # (1, 2) = [v, ω]
+nav.reset()                                   # clear PD smoothing between episodes
+```
+
+**3. Drive a robot on NavBench-GS.** `S2ENavigator` outputs local waypoints / `(v, ω)` in the same standard frame that NavBench-GS's waypoint→action layer consumes (pure-pursuit → Ackermann for COCO, or the Go2 locomotion policy), so the pretrained model plugs straight into the benchmark's control stack. Closed-loop, model-driven NavBench-GS rollouts are being released — see the Release Timeline below.
 
 ## 📚 Pretraining with IL on Web Videos
 
 ## 🚀 Finetuning with RL in Simulator
 
-## 📌 Release Timeline
+## 📌 TODOs
 
 - [ ] NavBench-GS
   - [x] 3D-GS Scenarios
   - [x] Benchmark engine
-  - [ ] Benchmark detail settings — by Apr. 13, 2025
-- [ ] Pretraining framework and model zoo — by Apr. 20, 2025
-- [ ] Finetuning framework and trained weights — by end of Apr. 2025
+  - [ ] Benchmark detail settings
+- [x] Pretraining framework and model zoo
+- [ ] Finetuning framework and trained weights
 
 ## 💘 Acknowledgement
 
