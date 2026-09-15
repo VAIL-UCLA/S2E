@@ -3,6 +3,7 @@
 [![Static Badge](https://img.shields.io/badge/S2E-arxiv-blue)](https://arxiv.org/abs/2507.22028)
 [![Static Badge](https://img.shields.io/badge/ICLR-2026-orange)](https://arxiv.org/abs/2507.22028)
 [![GitHub license](https://img.shields.io/github/license/metadriverse/urban-sim)](https://github.com/metadriverse/urban-sim/blob/main/LICENSE.txt)
+[![VisNavKit](https://img.shields.io/badge/VisNavKit-training%20recipe-green)](https://github.com/DhlinV/visnavkit)
 
 `S2E` is a robot learning framework for building visual navigation models — pretrain on web videos with imitation learning, then finetune with reinforcement learning in `URBAN-SIM`. We provide a 3DGS-based navigation benchmark, a pretraining pipeline, an RL finetuning pipeline, and a model zoo with unified inference interfaces.
 
@@ -137,6 +138,12 @@ nav.reset()                                   # clear PD smoothing between episo
 **3. Drive a robot on NavBench-GS.** `S2ENavigator` outputs local waypoints / `(v, ω)` in the same standard frame that NavBench-GS's waypoint→action layer consumes (pure-pursuit → Ackermann for COCO, or the Go2 locomotion policy), so the pretrained model plugs straight into the benchmark's control stack. Closed-loop, model-driven NavBench-GS rollouts are being released — see the Release Timeline below.
 
 ## 📚 Pretraining with IL on Web Videos
+
+The IL pretraining architecture is available as the `model=s2e` recipe in **[VisNavKit](https://github.com/DhlinV/visnavkit)** — the ICLR 2026 camera-ready model (DINOv3 encoder, 6-layer stack, 64 k-means anchors) composed from swappable Hydra groups, with ONNX export behind the same inference interface as the model zoo and an open-loop benchmark:
+
+```bash
+uv run visnavkit-train dataset=torch model=s2e
+```
 
 ## 🚀 Finetuning with RL in Simulator
 
