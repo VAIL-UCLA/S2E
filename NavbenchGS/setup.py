@@ -13,5 +13,7 @@ setup(
         "huggingface_hub",
         "numpy",
         "pyyaml",
+        "matplotlib",
+        "torch",
     ],
 )

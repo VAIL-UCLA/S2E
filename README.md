@@ -92,6 +92,18 @@ data/NavBenchGS/
 
 Note: the dataset is gated — accept the terms on HuggingFace and log in (`huggingface-cli login` or pass `--token`) before downloading.
 
+**Coordinate frames.** Scene files (`point_cloud.ply`, `tsdf_fusion*.ply`, `tsdf_fusion_post.usd`, `vid2sim_torch/*/position.pt`) are in the OpenCV frame of the first capture camera (x right, y down, z forward, metres). The start/goal positions in `vid2sim_starting_ending_position.json` are in the Isaac Sim world frame (z up) used by the benchmark:
+
+```
+world = (x_scene, z_scene, -y_scene)     # rotate -90° about x; quaternion (w, x, y, z) = (0.7071, -0.7071, 0, 0)
+```
+
+The transform is the same for every scene, with no offset or scale. Use `start_x/start_y` and `target_x/target_y` as world x/y without changing them. The robot starts facing the goal (+y in most scenes). The JSON has no z, and `tsdf_fusion_post` has almost no road surface (only walls, cars and vegetation), so take the spawn height from the Gaussians instead: `navbench_gs.scenarios.vid2sim.load_scenario()` returns start/goal with z set to the road height (about 0 to −6.5 m below the capture camera, depending on the scene). `navbench_gs.scenarios.usd.add_scene_mesh()` references the TSDF mesh with this transform. To check a scene without Isaac Sim:
+
+```bash
+python NavbenchGS/scripts/inspect_scenario.py --data-root data/NavBenchGS 0 3 --preview out/
+```
+
 #### 5. Debug the robots (empty scene)
 Unified waypoint-to-action debug for both robots — pure-pursuit drives COCO (Ackermann) or Go2 (JIT locomotion policy):
 ```bash
