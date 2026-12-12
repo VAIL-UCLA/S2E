@@ -110,7 +110,7 @@ def ground_height(gaussians_world: np.ndarray, xy, radius: float = 2.0,
 
 
 def path_road_heights(gaussians_world: np.ndarray, start_xy, goal_xy, step: float = 0.5,
-                      tolerance: float = 0.75, radius: float = 2.0,
+                      tolerance: float = 0.4, radius: float = 2.0,
                       min_points: int = 30) -> tuple[np.ndarray, np.ndarray]:
     """Road height along the straight start->goal path, robust to overhanging geometry.
 

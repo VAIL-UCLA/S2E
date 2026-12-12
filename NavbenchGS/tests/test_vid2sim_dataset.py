@@ -54,6 +54,23 @@ def test_start_and_goal_heights_found(scene_id):
 
 
 @pytest.mark.parametrize("scene_id", SCENE_IDS)
+def test_start_and_goal_sit_on_the_local_road(scene_id):
+    """Compare with the median Gaussian height right at the start / goal, near the road 1 m further in."""
+    g = _gaussians(scene_id)[0]
+    points, _ = path_road_heights(g, *load_start_goal(DATA_ROOT, scene_id))
+    measured = 0
+    for name, p, inner in (("start", points[0], points[2]), ("goal", points[-1], points[-3])):
+        near = g[np.linalg.norm(g[:, :2] - p[:2], axis=1) < 0.75, 2]
+        near = near[np.abs(near - inner[2]) < 0.75]
+        if len(near) < 10:  # too sparse to measure independently
+            continue
+        measured += 1
+        assert abs(p[2] - np.median(near)) < 0.35, f"{name} z = {p[2]:.2f}, road = {np.median(near):.2f}"
+    if not measured:
+        pytest.skip("too few Gaussians right at the start and goal")
+
+
+@pytest.mark.parametrize("scene_id", SCENE_IDS)
 def test_road_height_is_continuous(scene_id):
     """No jumps onto tree canopy or facades between samples 0.5 m apart."""
     points, _ = path_road_heights(_gaussians(scene_id)[0], *load_start_goal(DATA_ROOT, scene_id))
