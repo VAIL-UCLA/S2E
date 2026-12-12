@@ -21,9 +21,17 @@ Height
 ------
 The JSON has no z. ``tsdf_fusion_post`` keeps walls, cars and vegetation but
 mostly no road surface, so ray-casting the start->goal line onto the TSDF mesh
-misses the ground. The road is in the Gaussians: :func:`ground_height` takes a
-low percentile of the opaque Gaussian centres around a point. Road height varies
-by scene (about 0 to -6.5 m below the capture camera).
+misses the ground. The road is in the Gaussians: :func:`path_road_heights` takes a
+low percentile of the opaque Gaussian centres around each point of the path and
+rejects overhanging geometry. Road height varies by scene (about 0 to -6.5 m below
+the capture camera).
+
+Slope
+-----
+The road is not level in the world frame: along start->goal it climbs or drops by up
+to about 10 deg, depending on the scene (``Vid2SimScenario.slope``). A horizontal
+ground plane at the start's road height therefore drifts away from the visible road
+(scene 0003: 2.5 m too low at the goal).
 """
 from __future__ import annotations
 
@@ -91,13 +99,51 @@ def ground_height(gaussians_world: np.ndarray, xy, radius: float = 2.0,
                   percentile: float = 10.0, min_points: int = 30) -> float:
     """Road height (world z) at ``xy``: a low percentile of Gaussian z within ``radius``.
 
-    Returns NaN if fewer than ``min_points`` Gaussians fall inside the disc.
+    Returns NaN if fewer than ``min_points`` Gaussians fall inside the disc. Where the road
+    is sparse this can return overhanging geometry; prefer :func:`path_road_heights`.
     """
     xy = np.asarray(xy, dtype=np.float64)
     sel = np.linalg.norm(gaussians_world[:, :2] - xy, axis=1) < radius
     if sel.sum() < min_points:
         return float("nan")
     return float(np.percentile(gaussians_world[sel, 2], percentile))
+
+
+def path_road_heights(gaussians_world: np.ndarray, start_xy, goal_xy, step: float = 0.5,
+                      tolerance: float = 0.75, radius: float = 2.0,
+                      min_points: int = 30) -> tuple[np.ndarray, np.ndarray]:
+    """Road height along the straight start->goal path, robust to overhanging geometry.
+
+    :func:`ground_height` alone returns tree canopy or facades where the road is sparse.
+    The road is close to a straight (possibly sloped) line along each path, so fit one
+    robustly (Theil-Sen) and re-estimate every sample further than ``tolerance`` from it
+    using only the Gaussians near the line.
+
+    Returns ``(points, on_road)``: (n, 3) world points from start to goal, and an (n,) mask
+    that is False where no road surface was found and z is the fitted line (NaN if there
+    is no road anywhere on the path).
+    """
+    s = np.asarray(start_xy, dtype=np.float64)
+    t = np.asarray(goal_xy, dtype=np.float64)
+    n = max(2, int(np.linalg.norm(t - s) / step) + 1)
+    a = np.linspace(0.0, 1.0, n)
+    xy = s + a[:, None] * (t - s)
+    z = np.array([ground_height(gaussians_world, q, radius=radius, min_points=min_points) for q in xy])
+
+    ok = np.isfinite(z)
+    if not ok.any():
+        return np.c_[xy, z], ok
+    i, j = np.triu_indices(int(ok.sum()), 1)
+    slope = np.median((z[ok][j] - z[ok][i]) / (a[ok][j] - a[ok][i])) if len(i) else 0.0
+    line = slope * a + np.median(z[ok] - slope * a[ok])
+
+    on_road = ok & (np.abs(z - line) <= tolerance)
+    for k in np.flatnonzero(~on_road):
+        near = gaussians_world[np.abs(gaussians_world[:, 2] - line[k]) < tolerance]
+        zk = ground_height(near, xy[k], radius=radius, min_points=min_points)
+        on_road[k] = math.isfinite(zk)
+        z[k] = zk if on_road[k] else line[k]
+    return np.c_[xy, z], on_road
 
 
 def check_path(road_gaussians: np.ndarray, solid_gaussians: np.ndarray, start_xy, goal_xy,
@@ -112,25 +158,18 @@ def check_path(road_gaussians: np.ndarray, solid_gaussians: np.ndarray, start_xy
     In the correct frame every released scene has road_fraction >= 0.9 and
     blocked_fraction <= 0.1; mirrored or y-negated frames fail several scenes.
     """
-    s = np.asarray(start_xy, dtype=np.float64)
-    t = np.asarray(goal_xy, dtype=np.float64)
-    length = float(np.linalg.norm(t - s))
-    d = (t - s) / length
-    n = max(2, int(length / step) + 1)
-    road = blocked = 0
-    for a in np.linspace(0.0, 1.0, n):
-        q = s + a * (t - s)
-        z = ground_height(road_gaussians, q)
-        if not math.isfinite(z):
-            continue
-        road += 1
-        rel = solid_gaussians[:, :2] - q
+    points, on_road = path_road_heights(road_gaussians, start_xy, goal_xy, step=step)
+    d = points[-1, :2] - points[0, :2]
+    d /= np.linalg.norm(d)
+    blocked = 0
+    for x, y, z in points[np.isfinite(points[:, 2])]:
+        rel = solid_gaussians[:, :2] - (x, y)
         along = rel @ d
         lateral = np.abs(rel[:, 0] * d[1] - rel[:, 1] * d[0])
         hz = solid_gaussians[:, 2] - z
         hits = (np.abs(along) < step / 2) & (lateral < half_width) & (hz > body_z[0]) & (hz < body_z[1])
         blocked += int(hits.sum() > min_hits)
-    return road / n, blocked / n
+    return float(on_road.mean()), blocked / len(points)
 
 
 @dataclass
@@ -139,6 +178,7 @@ class Vid2SimScenario:
     start: np.ndarray       # (3,) world, z = road height at start
     goal: np.ndarray        # (3,) world, z = road height at goal
     yaw: float              # heading start -> goal (rad, world frame)
+    slope: float            # road slope start -> goal (rad, > 0 is uphill)
     mesh_usd: str           # tsdf_fusion_post.usd (scene frame; apply SCENE_TO_WORLD_QUAT_WXYZ)
     gaussians_dir: str      # vid2sim_torch/<id> (scene frame)
 
@@ -149,21 +189,17 @@ def load_scenario(data_root: str, scene_id: int | str) -> Vid2SimScenario:
     start_xy, goal_xy = load_start_goal(data_root, scene_id)
     g = load_gaussians_world(data_root, scene_id)
 
-    def road_z(xy):
-        # Road Gaussians can be sparse: widen the search once before giving up.
-        z = ground_height(g, xy, radius=2.0)
-        return z if math.isfinite(z) else ground_height(g, xy, radius=4.0)
-
-    zs, zg = road_z(start_xy), road_z(goal_xy)
-    # Fall back to the other endpoint, then to the paper's flat ground at z = 0.
-    zs = zs if math.isfinite(zs) else (zg if math.isfinite(zg) else 0.0)
-    zg = zg if math.isfinite(zg) else zs
+    points, _ = path_road_heights(g, start_xy, goal_xy)
+    zs, zg = points[0, 2], points[-1, 2]
+    if not math.isfinite(zs):  # no road anywhere: the paper's flat ground at z = 0
+        zs = zg = 0.0
     d = goal_xy - start_xy
     return Vid2SimScenario(
         scene_id=key,
         start=np.array([*start_xy, zs]),
         goal=np.array([*goal_xy, zg]),
         yaw=math.atan2(d[1], d[0]),
+        slope=math.atan2(zg - zs, float(np.linalg.norm(d))),
         mesh_usd=os.path.join(data_root, "vid2sim_raw", key, TSDF_MESH_USD),
         gaussians_dir=os.path.join(data_root, "vid2sim_torch", key),
     )

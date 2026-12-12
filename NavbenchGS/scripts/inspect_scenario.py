@@ -88,11 +88,11 @@ def main():
         with open(os.path.join(args.data_root, POSITIONS_JSON)) as f:
             ids = sorted(json.load(f), key=int)
 
-    print(f"{'scene':>5} {'start (x, y, z)':>24} {'goal (x, y, z)':>24} {'yaw':>6}")
+    print(f"{'scene':>5} {'start (x, y, z)':>24} {'goal (x, y, z)':>24} {'yaw':>6} {'slope':>7}")
     for sid in ids:
         sc = load_scenario(args.data_root, sid)
         fmt = lambda p: f"({p[0]:6.1f}, {p[1]:6.1f}, {p[2]:5.2f})"
-        line = f"{sc.scene_id:>5} {fmt(sc.start):>24} {fmt(sc.goal):>24} {np.degrees(sc.yaw):5.0f}°"
+        line = f"{sc.scene_id:>5} {fmt(sc.start):>24} {fmt(sc.goal):>24} {np.degrees(sc.yaw):5.0f}° {np.degrees(sc.slope):6.1f}°"
         if args.preview:
             line += f"  -> {save_preview(args.data_root, sc, args.preview)}"
         print(line)

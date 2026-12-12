@@ -13,10 +13,11 @@ def add_scene_mesh(stage, mesh_usd: str, prim_path: str = "/World/SceneMesh",
 
     ``translate`` shifts the whole scene (e.g. to an env origin); start/goal from
     :func:`navbench_gs.scenarios.vid2sim.load_scenario` must be shifted by the same amount.
-    The TSDF mesh has little road surface; add a ground plane at the start's road height
-    for the robot to drive on.
+    The TSDF mesh has little road surface; add a ground plane through ``start`` and ``goal``
+    for the robot to drive on. The road is sloped in many scenes (``Vid2SimScenario.slope``),
+    so a horizontal plane at the start's road height does not follow it.
     """
-    from pxr import Gf, UsdGeom, UsdPhysics
+    from pxr import Gf, Usd, UsdGeom, UsdPhysics
 
     prim = stage.DefinePrim(prim_path, "Xform")
     prim.GetReferences().AddReference(mesh_usd)
@@ -29,9 +30,7 @@ def add_scene_mesh(stage, mesh_usd: str, prim_path: str = "/World/SceneMesh",
     xform.AddOrientOp(precision=D).Set(Gf.Quatd(w, Gf.Vec3d(x, y, z)))
     xform.AddScaleOp(precision=D).Set(Gf.Vec3d(1.0, 1.0, 1.0))
 
-    for p in stage.Traverse():
-        if not str(p.GetPath()).startswith(prim_path):
-            continue
+    for p in Usd.PrimRange(prim):
         if p.IsA(UsdGeom.Mesh):
             api = UsdPhysics.CollisionAPI.Apply(p)
             api.CreateCollisionEnabledAttr().Set(collision)

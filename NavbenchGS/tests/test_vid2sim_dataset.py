@@ -17,6 +17,7 @@ from navbench_gs.scenarios.vid2sim import (
     load_gaussians_world,
     load_scenario,
     load_start_goal,
+    path_road_heights,
 )
 
 DATA_ROOT = os.environ.get("NAVBENCHGS_DATA_PATH", os.path.join("data", "NavBenchGS"))
@@ -45,10 +46,18 @@ def test_start_goal_path_is_on_open_road(scene_id):
 
 
 @pytest.mark.parametrize("scene_id", SCENE_IDS)
-def test_spawn_height_found(scene_id):
+def test_start_and_goal_heights_found(scene_id):
     sc = load_scenario(DATA_ROOT, scene_id)
-    assert math.isfinite(sc.start[2]) and -8.0 < sc.start[2] < 1.0
-    assert sc.start[2] != 0.0, "fell back to z = 0: no road Gaussians near the start"
+    for name, p in (("start", sc.start), ("goal", sc.goal)):
+        assert math.isfinite(p[2]) and -8.0 < p[2] < 1.0, f"{name} z = {p[2]:.2f}"
+        assert p[2] != 0.0, "fell back to z = 0: no road Gaussians on the path"
+
+
+@pytest.mark.parametrize("scene_id", SCENE_IDS)
+def test_road_height_is_continuous(scene_id):
+    """No jumps onto tree canopy or facades between samples 0.5 m apart."""
+    points, _ = path_road_heights(_gaussians(scene_id)[0], *load_start_goal(DATA_ROOT, scene_id))
+    assert np.abs(np.diff(points[:, 2])).max() < 0.6
 
 
 def test_wrong_frames_are_rejected():
