@@ -104,7 +104,9 @@ The transform is the same for every scene, with no offset or scale. Use `start_x
 python NavbenchGS/scripts/inspect_scenario.py --data-root data/NavBenchGS 0 3 --preview out/
 ```
 
-#### 5. Debug the robots (empty scene)
+#### 5. Debug the robots (empty scene, coming soon)
+> The script and robot files used in this step (`run_waypoint_to_action.py`, `navbench_gs/robots/`, `robots/`) are not released yet.
+
 Unified waypoint-to-action debug for both robots — pure-pursuit drives COCO (Ackermann) or Go2 (JIT locomotion policy):
 ```bash
 # COCO — Ackermann car on a circle
@@ -115,7 +117,7 @@ ${ISAACSIM_PYTHON_EXE} NavbenchGS/scripts/run_waypoint_to_action.py --enable_cam
 ${ISAACSIM_PYTHON_EXE} NavbenchGS/scripts/run_waypoint_to_action.py --enable_cameras \
     --robot unitree_go2 --trajectory circle --forward_speed 0.6
 ```
-Robot articulation configs and action terms live in `NavbenchGS/navbench_gs/robots/` (`coco.py`, `unitree_go2.py`). USDs + Go2 policy ship under `robots/`.
+Robot articulation configs and action terms will live in `NavbenchGS/navbench_gs/robots/` (`coco.py`, `unitree_go2.py`). USDs + Go2 policy will ship under `robots/`.
 
 #### 6. Simulation with Isaac-Sim and Isaac-Lab (Please stay tuned!)
 
